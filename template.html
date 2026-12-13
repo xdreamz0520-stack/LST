@@ -1,0 +1,28 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LST 市場日報</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:24px 4%;background:#0b141e;color:#edf4ff;font:15px/1.6 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{border-bottom:1px solid #293747;padding-bottom:16px}strong{font-size:21px}em,a{color:#6ee4d0;font-style:normal;text-decoration:none}small,footer{color:#a1b2c6}nav{justify-content:start;margin:16px 0}button,section,article{background:#121f2e;color:inherit;border:1px solid #29394a;border-radius:14px;padding:18px}button{cursor:pointer;font:inherit;padding:7px 13px;border-radius:9px}button:hover,button.on{background:#70e4ce;color:#09242a}main{display:grid;grid-template-columns:2fr 1fr;gap:14px}aside{display:grid;gap:6px;align-content:start}aside button{text-align:left;width:100%}h1{font-size:32px;margin:0}h2{font-size:18px;margin:0 0 10px}svg{width:100%;margin:15px 0 0}#news{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}article a{display:block;padding:10px 0;border-top:1px solid #29394a;color:inherit}a:hover{text-decoration:underline}small{display:block}footer{font-size:13px}section{min-width:0}@media(max-width:760px){main,#news{grid-template-columns:1fr}body{padding:14px}section{padding:12px}}
+</style>
+<header><strong><em>◢ LST</em>　市場日報</strong><small id=status></small></header>
+<nav id=markets></nav><main><section id=chart></section><aside id=list></aside></main>
+<nav>AI 工具　<a href="https://chatgpt.com">ChatGPT ↗</a>　<a href="https://notebooklm.google.com">NotebookLM ↗</a>　<a href="https://claude.ai">Claude ↗</a></nav>
+<div id=news></div><footer>行情來源 Yahoo Finance · 日線收盤欄位，當日可能尚未收盤，未調整股息。以各市場日期為準，抓取失敗時可能保留舊資料。匯率為每單位外幣折合新台幣。紅漲綠跌，僅供參考。新聞來自科技新報與 OpenAI。</footer>
+<script>
+const [names,feeds,data]=__DATA__, $=id=>document.getElementById(id), groups=['台股','美股','匯率'],group=k=>k.endsWith('.TW')?0:k.endsWith('=X')?2:1
+function btn(t,f,on){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.className=on?'on':'';return b}
+function change(a){let n=(a.at(-1)[1]/a.at(-2)[1]-1)*100;return (n>0?'+':'')+n.toFixed(2)+'%'}
+function show(k,days=60){
+let keys=Object.keys(names).filter(x=>group(x)==group(k)),a=data[k]
+$('markets').replaceChildren(...groups.map((g,i)=>btn(g,()=>show(Object.keys(names).find(x=>group(x)==i)),i==group(k))))
+$('list').replaceChildren(...keys.map(x=>btn(names[x]+'　'+(data[x]?data[x].at(-1)[1]+'　'+change(data[x]):'暫無資料'),()=>show(x,days),x==k)))
+if(!a){$('chart').textContent='暫無資料';return}
+let p=a.map(x=>x[1]),last=p.at(-1),avg=(i,n)=>i<n-1?null:p.slice(i-n+1,i+1).reduce((x,y)=>x+y)/n
+let u=0,d=0;for(let i=1;i<p.length;i++){let v=p[i]-p[i-1];u=(u*Math.min(13,i-1)+Math.max(v,0))/Math.min(i,14);d=(d*Math.min(13,i-1)+Math.max(-v,0))/Math.min(i,14)}
+let r=u+d?100*u/(u+d):50,fmt=v=>v.toFixed(group(k)==2?4:2),m=n=>avg(p.length-1,n)
+let s=[p,p.map((_,i)=>avg(i,5)),p.map((_,i)=>avg(i,20))].map(v=>v.slice(-days)),all=s.flat().filter(Boolean),lo=Math.min(...all),hi=Math.max(...all),colors=['#6ee4d0','#ffc26a','#ad98ff']
+$('chart').innerHTML='<div class=row><strong>'+names[k]+' · '+k+'</strong><div id=period></div></div><h1>'+fmt(last)+' <span style="font-size:18px;color:'+(last>p.at(-2)?'#ff8991':'#61dbad')+'">'+change(a)+'</span></h1><small>'+a.at(-1)[0]+'　'+(group(k)==1?'USD':'TWD')+'</small><svg viewBox="0 0 600 220">'+[0,1,2,3,4].map(i=>'<path stroke="#304053" d="M0 '+(10+i*45)+'h510"/><text fill="#abc" x="515" y="'+(15+i*45)+'">'+fmt(hi-(hi-lo)*i/4)+'</text>').join('')+s.map((v,j)=>'<polyline fill="none" stroke="'+colors[j]+'" stroke-width="'+(j?2:3)+'" points="'+v.map((n,i)=>n?510*i/(v.length-1)+','+(10+180*(hi-n)/(hi-lo||1)):'').join(' ')+'"/>').join('')+'</svg><small class=row>'+a.at(-days)[0]+'<span>'+a.at(-1)[0]+'</span></small><p class=row><em>收盤價</em><span style="color:#ffc26a">MA5 '+fmt(m(5))+'</span><span style="color:#ad98ff">MA20 '+fmt(m(20))+'</span><b>RSI 14　'+r.toFixed(1)+'</b></p>收盤價'+(last>m(20)?'高於':last<m(20)?'低於':'等於')+' 20 日均線，RSI '+(r>=70?'進入超買區':r<=30?'進入超賣區':'位於 30 至 70 之間')+'。'
+$('period').replaceChildren(...[20,60].map(n=>btn(n+' 日',()=>show(k,n),n==days)))
+}
+show('2330.TW')
+$('status').textContent='行情最晚日期 '+Object.keys(names).map(k=>data[k]?.at(-1)[0]||'').sort().at(-1)
+for(let f of feeds){let box=document.createElement('article');box.innerHTML='<h2>'+f+'</h2>';for(let [date,title,url] of data[f]||[]){let a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title;a.appendChild(document.createElement('small')).textContent=date+' ↗';box.append(a)}if(!data[f])box.append('暫無消息');$('news').append(box)}
+</script></html>

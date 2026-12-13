@@ -1,9 +1,9 @@
 {
-  "checked": "2026-12-14T00:34:41+08:00",
+  "checked": "2026-12-14T00:35:47+08:00",
   "next": "2026-12-14T07:23+08:00",
-  "event": "local",
-  "run": null,
-  "slot": null,
+  "event": "push",
+  "run": "49135025529",
+  "slot": "",
   "tw_ok": 50,
   "rank_date": "2026-12-11",
   "issues": []

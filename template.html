@@ -8,6 +8,24 @@ aside{max-height:430px;overflow:auto}input{width:100%;margin:8px 0;padding:10px;
 <div id=news></div><footer>市值來源 TWSE · 上市普通股收盤價 × 發行股數（新台幣億元）。行情來源 Yahoo Finance · 日線收盤欄位，當日可能尚未收盤，未調整股息。以各市場日期為準，抓取失敗時可能保留舊資料。匯率為每單位外幣折合新台幣。紅漲綠跌，僅供參考。新聞來自科技新報與 OpenAI。</footer>
 <script>
 const [names,feeds,data]=__DATA__, $=id=>document.getElementById(id), groups=['台股','美股','匯率'],group=k=>k.endsWith('.TW')?0:k.endsWith('=X')?2:1
+const health=data.health
+if(health){
+ const panel=document.createElement('section')
+ $('markets').before(panel)
+ function updateStatus(){
+ const late=Date.now()>Date.parse(health.next)+5400000
+ const title=late?'此檔已過更新時間，請重新下載':health.issues.length?'部分資料待確認':'本次資料檢查通過'
+ panel.replaceChildren()
+ panel.appendChild(document.createElement('b')).textContent=title+' · 台股 '+health.tw_ok+'/50'
+ panel.appendChild(document.createElement('small')).textContent='台灣時間｜檢查 '+health.checked.slice(0,16).replace('T',' ')+' · 下次預計 '+health.next.slice(5,16).replace('T',' ')
+ if(health.issues.length)panel.appendChild(document.createElement('small')).textContent='可能沿用舊資料或遇休市：'+health.issues.join('、')
+ const a=panel.appendChild(document.createElement('a'))
+ a.href='https://github.com/xdreamz0520-stack/LST/raw/refs/heads/main/LST.html'
+ a.textContent='下載最新版本 ↗'
+ }
+ updateStatus()
+ setInterval(updateStatus,60000)
+}
 function btn(t,f,on){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.className=on?'on':'';return b}
 function change(a){let n=(a.at(-1)[1]/a.at(-2)[1]-1)*100;return (n>0?'+':'')+n.toFixed(2)+'%'}
 function show(k,days=60){

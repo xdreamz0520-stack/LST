@@ -84,6 +84,7 @@ def get(url):
 sources={'財經新聞':'https://finance.technews.tw/feed/','科技消息':'https://technews.tw/feed/','AI 動態':'https://openai.com/news/rss.xml'}
 symbols=dict(zip('2330.TW 0050.TW 2317.TW 2454.TW NVDA AAPL MSFT TSLA SPY TWD=X JPYTWD=X EURTWD=X'.split(),'台積電 元大台灣50 鴻海 聯發科 NVIDIA Apple Microsoft Tesla S&P500ETF 美元／台幣 日圓／台幣 歐元／台幣'.split()))
 symbols.update({'^TWII':'加權指數','^GSPC':'標普 500','^IXIC':'那斯達克'})
+symbols.update({'0050.TW': '元大台灣50', '006208.TW': '富邦台50', '00692.TW': '富邦公司治理', '00850.TW': '元大臺灣ESG永續', '00922.TW': '國泰台灣領袖50', '00923.TW': '群益台ESG低碳50', '00905.TW': 'FT臺灣Smart', 'SPY': '標普500', 'VOO': '標普500', 'IVV': '標普500', 'VTI': '全美股市', 'VT': '全球股市', 'QQQ': '那斯達克100', 'QQQM': '那斯達克100', 'DIA': '道瓊工業', 'IWM': '羅素2000', '0056.TW': '元大高股息', '00878.TW': '國泰永續高股息', '00919.TW': '群益台灣精選高息', '00929.TW': '復華台灣科技優息', '00940.TW': '元大台灣價值高息', '00713.TW': '元大台灣高息低波', '00915.TW': '凱基優選高股息30', '00701.TW': '國泰股利精選30', '00731.TW': '復華富時高息低波', '00882.TW': '中信中國高股息', '00918.TW': '大華優利高填息30', '00900.TW': '富邦特選高股息30', 'SCHD': '美國股息', 'VYM': '高股息', 'DGRO': '股息成長', 'JEPI': '股票收益', 'JEPQ': '那指收益', '0052.TW': '富邦科技', '00881.TW': '國泰台灣科技龍頭', '00891.TW': '中信關鍵半導體', '00892.TW': '富邦台灣半導體', '00927.TW': '群益半導體收益', '00935.TW': '野村臺灣新科技50', '00830.TW': '國泰費城半導體', '00757.TW': '統一FANG+', '00662.TW': '富邦NASDAQ', '00924.TW': '復華S&P500成長', 'SOXX': '半導體', 'SMH': '半導體', 'XLK': '科技', 'VGT': '資訊科技', 'AIQ': '人工智慧', '00646.TW': '元大S&P500', '00645.TW': '富邦日本', '00661.TW': '元大日經225', '00668.TW': '國泰美國道瓊', 'VXUS': '全球非美股', 'VEA': '已開發非美股', 'VWO': '新興市場', 'EFA': '歐澳遠東', 'BND': '美國總債', 'AGG': '美國綜合債', 'TLT': '20年期以上美債', 'IEF': '7至10年美債', 'SHY': '1至3年美債', 'SGOV': '超短期美債', 'LQD': '投資級公司債', 'HYG': '高收益債', '00635U.TW': '期元大S&P黃金', '00642U.TW': '期元大S&P石油', 'GLD': '黃金', 'IAU': '黃金', 'SLV': '白銀', 'USO': '原油', '00893.TW': '國泰智能電動車', '00895.TW': '富邦未來車', '00896.TW': '中信綠能及電動車', 'XLV': '醫療', 'XLE': '能源', 'XLF': '金融', 'VNQ': '不動產', '00631L.TW': '元大台灣50正2', '00632R.TW': '元大台灣50反1', '00675L.TW': '富邦臺灣加權正2', '00676R.TW': '富邦臺灣加權反1', 'TQQQ': '那指正3', 'SQQQ': '那指反3', 'SOXL': '半導體正3', 'SOXS': '半導體反3', '00980A.TW': '主動野村臺灣優選', '00981A.TW': '主動統一台股增長', '00982A.TW': '主動群益台灣強棒', '00983A.TW': '主動中信ARK創新', 'ARKK': '創新科技', '00679B.TW': '元大美債20年', '00687B.TW': '國泰20年美債', '00720B.TW': '元大投資級公司債', '00937B.TW': '群益ESG投等債20+'})
 def fetch(k):
     try:
         if k in sources:
@@ -93,9 +94,10 @@ def fetch(k):
                 if link.startswith('https://') and i.findtext('title'):
                     rows.append([email.utils.parsedate_to_datetime(i.findtext('pubDate')).date().isoformat(),i.findtext('title'),link])
             return sorted(rows,reverse=True)[:6]
+        symbol=k+'O' if k.endswith('B.TW') else k
         for host in ('query1','query2'):
             try:
-                d=json.loads(get(f'https://{host}.finance.yahoo.com/v8/finance/chart/{k}?range=6mo&interval=1d'))['chart']['result'][0]
+                d=json.loads(get(f'https://{host}.finance.yahoo.com/v8/finance/chart/{symbol}?range=6mo&interval=1d'))['chart']['result'][0]
                 tz=ZoneInfo(d['meta']['exchangeTimezoneName'])
                 q=d['indicators']['quote'][0]
                 series={str(dt.datetime.fromtimestamp(t,tz).date()):[round(q[f][i],5) for f in ('close','open','high','low','volume')] for i,t in enumerate(d['timestamp']) if all(q[f][i]!=None for f in ('close','open','high','low','volume'))}
